@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+  url      = env("DIRECT_URL")
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+///////////////////////
+// ENUMS
+///////////////////////
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum StayStatus {
+  ACTIVE
+  COMPLETED
+}
+
+enum SettlementStatus {
+  PENDING
+  PARTIAL
+  PAID
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  OTHER
+}
+
+///////////////////////
+// MODELS
+///////////////////////
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(STAFF)
+  createdAt DateTime @default(now())
+}
+
+model Guest {
+  id        String   @id @default(cuid())
+  firstName String
+  lastName  String
+  email     String?
+  phone     String
+  createdAt DateTime @default(now())
+
+  bookings  Booking[]
+  stays     Stay[]
+}
+
+model Room {
+  id         String     @id @default(cuid())
+  roomNumber String     @unique
+  type       String
+  price      Float
+  status     RoomStatus @default(AVAILABLE)
+  createdAt  DateTime   @default(now())
+
+  bookings Booking[]
+  stays    Stay[]
+}
+
+model Booking {
+  id           String        @id @default(cuid())
+  guestId      String
+  roomId       String
+  checkInDate  DateTime
+  checkOutDate DateTime
+  status       BookingStatus @default(PENDING)
+  createdAt    DateTime      @default(now())
+
+  guest Guest @relation(fields: [guestId], references: [id])
+  room  Room  @relation(fields: [roomId], references: [id])
+
+  stay Stay?
+}
+
+model Stay {
+  id               String           @id @default(cuid())
+  guestId          String
+  roomId           String
+  bookingId        String?          @unique
+  checkInTime      DateTime         @default(now())
+  checkOutTime     DateTime?
+  status           StayStatus       @default(ACTIVE)
+  settlementStatus SettlementStatus @default(PENDING)
+
+  guest   Guest    @relation(fields: [guestId], references: [id])
+  room    Room     @relation(fields: [roomId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  charges  Charge[]
+  payments Payment[]
+}
+
+model Charge {
+  id          String   @id @default(cuid())
+  stayId      String
+  amount      Float
+  description String
+  createdAt   DateTime @default(now())
+
+  stay Stay @relation(fields: [stayId], references: [id])
+}
+
+model Payment {
+  id         String        @id @default(cuid())
+  stayId     String
+  amount     Float
+  method     PaymentMethod
+  note       String?
+  createdAt  DateTime      @default(now())
+
+  stay Stay @relation(fields: [stayId], references: [id])
+}
